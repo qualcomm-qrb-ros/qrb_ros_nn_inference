@@ -14,8 +14,7 @@ namespace qrb::inference_mgr
 
 QnnDelegateInference::QnnDelegateInference(const std::string & model_path,
     const std::string & backend_option)
-  : model_path_(model_path)
-  , backend_option_(backend_option){
+  : model_path_(model_path), backend_option_(backend_option) {
 
   };
 
