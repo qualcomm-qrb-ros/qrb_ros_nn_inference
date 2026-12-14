@@ -16,6 +16,11 @@ include_directories(
   include
 )
 
+# The qairt-headers package installs the QNN headers here.
+if(EXISTS /usr/include/QNN)
+  include_directories(/usr/include/QNN)
+endif()
+
 set(SOURCES
   src/qrb_inference_manager.cpp
   src/qnn_inference/qnn_inference.cpp
