@@ -12,6 +12,13 @@ endif()
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 
+# QAIRT packages install QNN headers under include/QNN. Older SDK installs
+# expose the same headers directly under include.
+find_path(QNN_INCLUDE_DIR NAMES QnnInterface.h PATH_SUFFIXES QNN)
+if(NOT QNN_INCLUDE_DIR)
+  message(FATAL_ERROR "QNN headers not found. Install libqnn-dev or set QNN_INCLUDE_DIR.")
+endif()
+
 include_directories(
   include
 )
@@ -24,6 +31,7 @@ set(SOURCES
 )
 
 ament_auto_add_library(qrb_inference_manager SHARED ${SOURCES})
+target_include_directories(qrb_inference_manager SYSTEM PUBLIC ${QNN_INCLUDE_DIR})
 target_link_libraries(qrb_inference_manager tensorflowlite_c QnnTFLiteDelegate)
 
 set_target_properties(
