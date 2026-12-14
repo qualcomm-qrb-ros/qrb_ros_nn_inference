@@ -16,9 +16,16 @@ include_directories(
   include
 )
 
-# The qairt-headers package installs the QNN headers here.
-if(EXISTS /usr/include/QNN)
-  include_directories(/usr/include/QNN)
+# Support both flat include directories and the qairt-headers QNN subdirectory.
+# find_path honors the toolchain's sysroot and accepts -DQNN_INCLUDE_DIR overrides.
+find_path(QNN_INCLUDE_DIR
+  NAMES QnnInterface.h
+  PATH_SUFFIXES QNN
+  DOC "Directory containing QnnInterface.h"
+)
+if(NOT QNN_INCLUDE_DIR OR NOT EXISTS "${QNN_INCLUDE_DIR}/QnnInterface.h")
+  message(FATAL_ERROR
+    "QNN headers not found. Set QNN_INCLUDE_DIR to the directory containing QnnInterface.h.")
 endif()
 
 set(SOURCES
@@ -29,6 +36,9 @@ set(SOURCES
 )
 
 ament_auto_add_library(qrb_inference_manager SHARED ${SOURCES})
+target_include_directories(qrb_inference_manager PUBLIC
+  "$<BUILD_INTERFACE:${QNN_INCLUDE_DIR}>"
+)
 target_link_libraries(qrb_inference_manager tensorflowlite_c QnnTFLiteDelegate)
 
 set_target_properties(
