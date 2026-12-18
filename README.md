@@ -122,7 +122,7 @@ As of **December 18, 2026**:
 
 - The Lyrical build, dependency, tensor-safety, and lint fixes are merged into `main`.
 - ARM64 CI with ROS Lyrical on Ubuntu 26.04 verified compilation and generation/installation of 12 Debian packages in the validation workspace. All 10 QNN tensor-metadata regression cases and all executed lint/CTest checks passed. See the [validation run](https://github.com/dustyheart/qrb_ros_nn_inference/actions/runs/50298656296).
-- **QNN is not yet ready for target-device validation on QCOM Ubuntu 26.04.** Basic model loading and inference remain blocked; the runtime validation ETA depends on QNN readiness and a usable target environment.
+- **QNN is not yet ready for target-device validation on QCOM Ubuntu 26.04.** A target board is available; QNN readiness is the only currently reported blocker for basic model loading and inference validation. The runtime validation ETA depends on QNN readiness.
 
 Build verification covers compilation, packaging, and metadata tests. On-device inference results will be recorded in [issue #103](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/issues/103) when the QNN blocker is resolved.
 
