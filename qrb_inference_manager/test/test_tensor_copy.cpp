@@ -11,7 +11,7 @@
 using qrb::inference_mgr::QnnTensor;
 using qrb::inference_mgr::StatusCode;
 
-class TensorCopyTest : public ::testing::TestWithParam<uint32_t>
+class TensorCopyTest : public ::testing::TestWithParam<Qnn_TensorVersion_t>
 {
 protected:
   QnnTensor ops;
