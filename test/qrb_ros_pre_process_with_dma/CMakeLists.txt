@@ -24,13 +24,13 @@ target_include_directories(qrb_ros_pre_process_with_dma_node PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
-ament_target_dependencies(qrb_ros_pre_process_with_dma_node
-  rclcpp
-  rclcpp_components
-  sensor_msgs
-  std_msgs
-  cv_bridge
-  qrb_ros_tensor_list_msgs
+target_link_libraries(qrb_ros_pre_process_with_dma_node
+  rclcpp::rclcpp
+  rclcpp_components::component
+  ${sensor_msgs_TARGETS}
+  ${std_msgs_TARGETS}
+  ${cv_bridge_TARGETS}
+  ${qrb_ros_tensor_list_msgs_TARGETS}
 )
 
 rclcpp_components_register_nodes(qrb_ros_pre_process_with_dma_node "qrb_ros_pre_process_with_dma::QrbRosPreProcessWithDmaNode")
@@ -44,9 +44,9 @@ target_include_directories(qrb_ros_pre_process_with_dma_node_exe PUBLIC
   $<INSTALL_INTERFACE:include>
 )
 target_link_libraries(qrb_ros_pre_process_with_dma_node_exe qrb_ros_pre_process_with_dma_node)
-ament_target_dependencies(qrb_ros_pre_process_with_dma_node_exe
-  rclcpp
-  rclcpp_components
+target_link_libraries(qrb_ros_pre_process_with_dma_node_exe
+  rclcpp::rclcpp
+  rclcpp_components::component
 )
 
 install(TARGETS qrb_ros_pre_process_with_dma_node qrb_ros_pre_process_with_dma_node_exe
