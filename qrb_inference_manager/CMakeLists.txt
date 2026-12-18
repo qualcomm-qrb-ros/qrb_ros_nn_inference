@@ -36,10 +36,14 @@ set_target_properties(
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
 
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
+  set(ament_cmake_clang_format_CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/../.clang-format")
 
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_tensor_copy test/test_tensor_copy.cpp)
+  target_include_directories(test_tensor_copy PRIVATE include /usr/include/QNN)
+  target_link_libraries(test_tensor_copy qrb_inference_manager)
 endif()
 
 ament_auto_package()

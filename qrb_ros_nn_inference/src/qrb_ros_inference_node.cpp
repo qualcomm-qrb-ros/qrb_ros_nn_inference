@@ -40,7 +40,12 @@ void QrbRosInferenceNode::subscription_callback(const custom_msg::TensorList & m
 {
   RCLCPP_INFO(this->get_logger(), "Got model input data, start executing inference...");
 
-  const auto input_tensor = (msg.tensor_list)[0];
+  if (msg.tensor_list.empty()) {
+    RCLCPP_WARN(this->get_logger(), "Ignoring an empty input tensor list");
+    return;
+  }
+
+  const auto & input_tensor = msg.tensor_list.front();
 
   if (input_tensor.dmabuf_fd >= 0 && input_tensor.dmabuf_size > 0) {
     if (false == this->qrb_inference_mgr_->inference_execute_dmabuf(input_tensor.dmabuf_fd,
