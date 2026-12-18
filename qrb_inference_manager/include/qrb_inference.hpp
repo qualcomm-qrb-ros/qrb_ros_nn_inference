@@ -4,6 +4,7 @@
 #ifndef QRB_INFERENCE_MANAGER_QRB_INFERENCE_HPP_
 #define QRB_INFERENCE_MANAGER_QRB_INFERENCE_HPP_
 
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <string>
