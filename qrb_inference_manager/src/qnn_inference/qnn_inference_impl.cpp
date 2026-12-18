@@ -366,81 +366,70 @@ void QnnTensor::free_qnn_tensors(Qnn_Tensor_t * tensors, uint32_t tensors_cnt)
 /// @return SUCCESS or FAILURE
 StatusCode QnnTensor::tensor_info_deep_copy(Qnn_Tensor_t * dst, const Qnn_Tensor_t * src)
 {
-  if (nullptr == dst || nullptr == src) {
+  if (dst == nullptr || src == nullptr || dst == src ||
+      (src->version != QNN_TENSOR_VERSION_1 && src->version != QNN_TENSOR_VERSION_2)) {
     return StatusCode::FAILURE;
   }
 
-  // set tensor.version before using QNN_TENSOR_SET macros, as they require the version to be set
-  // to correctly assign values
-  dst->version = src->version;
-
-  if (const char * src_tensor_name = get_tensor_name(src); nullptr == src_tensor_name) {
-    QRB_ERROR("Tensor name is nullptr, fail to set tensor name!");
+  const char * src_name = get_tensor_name(src);
+  const uint32_t rank = get_tensor_rank(src);
+  const uint32_t * src_dimensions = get_tensor_dimensions(src);
+  const auto src_params = get_tensor_quant_params(src);
+  if (src_name == nullptr || rank == 0 || src_dimensions == nullptr) {
     return StatusCode::FAILURE;
-  } else {
-    char * temp_name = (char *)malloc(sizeof(char) * (1 + strlen(src_tensor_name)));
-    if (nullptr == temp_name) {
-      return StatusCode::FAILURE;
-    }
-    memcpy(temp_name, src_tensor_name, strlen(src_tensor_name));
-    temp_name[strlen(src_tensor_name)] = '\0';
-
-    set_tensor_name(dst, temp_name);
+  }
+  if (src_params.quantizationEncoding == QNN_QUANTIZATION_ENCODING_AXIS_SCALE_OFFSET &&
+      src_params.axisScaleOffsetEncoding.numScaleOffsets > 0 &&
+      src_params.axisScaleOffsetEncoding.scaleOffset == nullptr) {
+    return StatusCode::FAILURE;
   }
 
-  set_tensor_id(dst, get_tensor_id(src));
-  set_tensor_type(dst, get_tensor_type(src));
-  set_tensor_data_format(dst, get_tensor_data_format(src));
-  set_tensor_data_type(dst, get_tensor_data_type(src));
-
-  Qnn_QuantizeParams_t dst_param = QNN_QUANTIZE_PARAMS_INIT;
-  Qnn_QuantizeParams_t src_param = get_tensor_quant_params(src);
-  dst_param.encodingDefinition = src_param.encodingDefinition;
-  dst_param.quantizationEncoding = QNN_QUANTIZATION_ENCODING_UNDEFINED;
-
-  if (src_param.quantizationEncoding == QNN_QUANTIZATION_ENCODING_SCALE_OFFSET) {
-    dst_param.quantizationEncoding = src_param.quantizationEncoding;
-    dst_param.scaleOffsetEncoding = src_param.scaleOffsetEncoding;
-  } else if (src_param.quantizationEncoding == QNN_QUANTIZATION_ENCODING_AXIS_SCALE_OFFSET) {
-    dst_param.quantizationEncoding = src_param.quantizationEncoding;
-    dst_param.axisScaleOffsetEncoding.axis = src_param.axisScaleOffsetEncoding.axis;
-    dst_param.axisScaleOffsetEncoding.numScaleOffsets =
-        src_param.axisScaleOffsetEncoding.numScaleOffsets;
-
-    if (src_param.axisScaleOffsetEncoding.numScaleOffsets > 0) {
-      dst_param.axisScaleOffsetEncoding.scaleOffset = (Qnn_ScaleOffset_t *)malloc(
-          src_param.axisScaleOffsetEncoding.numScaleOffsets * sizeof(Qnn_ScaleOffset_t));
-
-      if (dst_param.axisScaleOffsetEncoding.scaleOffset) {
-        for (size_t idx = 0; idx < src_param.axisScaleOffsetEncoding.numScaleOffsets; idx++) {
-          dst_param.axisScaleOffsetEncoding.scaleOffset[idx].scale =
-              src_param.axisScaleOffsetEncoding.scaleOffset[idx].scale;
-          dst_param.axisScaleOffsetEncoding.scaleOffset[idx].offset =
-              src_param.axisScaleOffsetEncoding.scaleOffset[idx].offset;
-        }
-      }
-    }
+  // Keep temporary allocations owned until every part of the copy succeeds.
+  std::unique_ptr<char, decltype(&free)> name(strdup(src_name), free);
+  std::unique_ptr<uint32_t, decltype(&free)> dimensions(
+      static_cast<uint32_t *>(calloc(rank, sizeof(uint32_t))), free);
+  if (!name || !dimensions) {
+    return StatusCode::FAILURE;
   }
+  memcpy(dimensions.get(), src_dimensions, rank * sizeof(uint32_t));
 
-  set_tensor_quant_params(dst, dst_param);
-  set_tensor_rank(dst, get_tensor_rank(src));
-  set_tensor_dimensions(dst, nullptr);
-
-  if (get_tensor_rank(src) > 0) {
-    set_tensor_dimensions(dst, (uint32_t *)malloc(get_tensor_rank(src) * sizeof(uint32_t)));
-    if (get_tensor_dimensions(dst)) {
-      if (get_tensor_dimensions(dst) == nullptr || get_tensor_dimensions(src) == nullptr) {
+  Qnn_QuantizeParams_t params = QNN_QUANTIZE_PARAMS_INIT;
+  params.encodingDefinition = src_params.encodingDefinition;
+  std::unique_ptr<Qnn_ScaleOffset_t, decltype(&free)> scale_offsets(nullptr, free);
+  if (src_params.quantizationEncoding == QNN_QUANTIZATION_ENCODING_SCALE_OFFSET) {
+    params.quantizationEncoding = src_params.quantizationEncoding;
+    params.scaleOffsetEncoding = src_params.scaleOffsetEncoding;
+  } else if (src_params.quantizationEncoding == QNN_QUANTIZATION_ENCODING_AXIS_SCALE_OFFSET) {
+    params.quantizationEncoding = src_params.quantizationEncoding;
+    params.axisScaleOffsetEncoding.axis = src_params.axisScaleOffsetEncoding.axis;
+    const auto count = src_params.axisScaleOffsetEncoding.numScaleOffsets;
+    params.axisScaleOffsetEncoding.numScaleOffsets = count;
+    if (count > 0) {
+      scale_offsets.reset(
+          static_cast<Qnn_ScaleOffset_t *>(calloc(count, sizeof(Qnn_ScaleOffset_t))));
+      if (!scale_offsets) {
         return StatusCode::FAILURE;
       }
-      memcpy(get_tensor_dimensions(dst), get_tensor_dimensions(src),
-          get_tensor_rank(src) * sizeof(uint32_t));
-    } else {
-      return StatusCode::FAILURE;
+      memcpy(scale_offsets.get(), src_params.axisScaleOffsetEncoding.scaleOffset,
+          count * sizeof(Qnn_ScaleOffset_t));
     }
-  } else {
-    return StatusCode::FAILURE;
+    params.axisScaleOffsetEncoding.scaleOffset = scale_offsets.get();
   }
 
+  Qnn_Tensor_t copy = QNN_TENSOR_INIT;
+  copy.version = src->version;
+  set_tensor_name(&copy, name.get());
+  set_tensor_id(&copy, get_tensor_id(src));
+  set_tensor_type(&copy, get_tensor_type(src));
+  set_tensor_data_format(&copy, get_tensor_data_format(src));
+  set_tensor_data_type(&copy, get_tensor_data_type(src));
+  set_tensor_quant_params(&copy, params);
+  set_tensor_rank(&copy, rank);
+  set_tensor_dimensions(&copy, dimensions.get());
+  *dst = copy;
+  name.release();
+  dimensions.release();
+  scale_offsets.release();
   return StatusCode::SUCCESS;
 }
 

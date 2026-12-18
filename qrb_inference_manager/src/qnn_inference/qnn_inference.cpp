@@ -665,14 +665,14 @@ StatusCode QnnInference::copy_graph_info(const T & graph_info_from_binary, uint3
   // allocated by set_up_graph_info(); this only fills that one graph's slot.
   GraphInfo * graph_info_dst = graphs_info_[index];
 
-  graph_info_dst->graph_name =
-      (char *)malloc(sizeof(char) * (strlen(graph_info_from_binary.graphName) + 1));
+  if (graph_info_from_binary.graphName == nullptr) {
+    QRB_ERROR("Graph name is nullptr");
+    return StatusCode::FAILURE;
+  }
+  graph_info_dst->graph_name = strdup(graph_info_from_binary.graphName);
   if (nullptr == graph_info_dst->graph_name) {
     return StatusCode::FAILURE;
   }
-  memcpy(graph_info_dst->graph_name, graph_info_from_binary.graphName,
-      strlen(graph_info_from_binary.graphName));
-  graph_info_dst->graph_name[strlen(graph_info_from_binary.graphName)] = '\0';
 
   auto set_up_tensors_info = [](const Qnn_Tensor_t * src, const uint32_t cnt, Qnn_Tensor_t *& dst) {
     dst = (Qnn_Tensor_t *)calloc(cnt, sizeof(Qnn_Tensor_t));
