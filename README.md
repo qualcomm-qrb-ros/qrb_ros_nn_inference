@@ -5,17 +5,18 @@
   </p>
   <p>ROS2 package for performing neural network model</p>
   <a href="https://ubuntu.com/download/qualcomm-iot" target="_blank"><img src="https://img.shields.io/badge/Qualcomm%20Ubuntu-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Qualcomm Ubuntu"></a>
-  <a href="https://docs.ros.org/en/jazzy/" target="_blank"><img src="https://img.shields.io/badge/ROS%20Jazzy-1c428a?style=for-the-badge&logo=ros&logoColor=white" alt="Jazzy"></a>
+  <a href="https://docs.ros.org/en/lyrical/" target="_blank"><img src="https://img.shields.io/badge/ROS%20Lyrical-1c428a?style=for-the-badge&logo=ros&logoColor=white" alt="Lyrical"></a>
 </div>
 
 > [!NOTE]
-> This repository is currently migrating to ROS 2 Lyrical. Documentation may still reference Jazzy, and some features may not be fully supported yet.
+> `main` targets ROS 2 Lyrical on QCOM Ubuntu 26.04. For ROS Jazzy, use the
+> [jazzy branch](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/tree/jazzy).
+> Target-device inference validation is pending QNN readiness; see
+> [issue #103](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/issues/103).
 
 ---
 
 ## 👋 Overview
-
-> WARNING: The inference of TFLite model is NOT supported on version 1.1.0-jazzy.
 
 **qrb_ros_nn_inference** is a ROS2 package for performing neural network model, providing 🤖AI-based perception for robotics applications. It provides:
 - ✨model inference API which supports three kinds of model format: **.tflite**, **.so**, **.bin**
@@ -38,6 +39,7 @@
     * [`qrb_ros_nn_inference` APIs](#-qrb_ros_nn_inference-apis)
     * [`qrb_inference_manager` APIs](#-qrb_inference_manager-apis)
   * [Supported Targets](#-supported-targets)
+  * [Lyrical validation status](#lyrical-validation-status)
   * [Installation](#-installation)
   * [Usage](#-usage)
   * [Build from Source](#-build-from-source)
@@ -114,39 +116,39 @@ Please see [qrb_inference_manager APIs](./qrb_inference_manager/Documentation.md
 
 ---
 
+## Lyrical validation status
+
+As of **December 18, 2026**:
+
+- The Lyrical build, dependency, tensor-safety, and lint fixes are merged into `main`.
+- ARM64 CI with ROS Lyrical on Ubuntu 26.04 verified compilation and generation/installation of 12 Debian packages in the validation workspace. All 10 QNN tensor-metadata regression cases and all executed lint/CTest checks passed. See the [validation run](https://github.com/dustyheart/qrb_ros_nn_inference/actions/runs/50298656296).
+- **QNN is not yet ready for target-device validation on QCOM Ubuntu 26.04.** Basic model loading and inference remain blocked; the runtime validation ETA depends on QNN readiness and a usable target environment.
+
+Build verification covers compilation, packaging, and metadata tests. On-device inference results will be recorded in [issue #103](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/issues/103) when the QNN blocker is resolved.
+
 ## ✨ Installation
 
-> [!IMPORTANT]
-> **PREREQUISITES**: The following steps need to be run on **Qualcomm Ubuntu** and **ROS Jazzy**.<br>
-> Reference [Install Ubuntu on Qualcomm IoT Platforms](https://ubuntu.com/download/qualcomm-iot) and [Install ROS Jazzy](https://docs.ros.org/en/jazzy/index.html) to setup environment. <br>
-> For Qualcomm Linux, please check out the [Qualcomm Intelligent Robotics Product SDK](https://docs.qualcomm.com/bundle/publicresource/topics/80-70018-265/introduction_1.html?vproduct=1601111740013072&version=1.4&facet=Qualcomm%20Intelligent%20Robotics%20Product%20(QIRP)%20SDK) documents.
+For `main`, prepare **QCOM Ubuntu 26.04 (ARM64)** and **ROS 2 Lyrical**, then follow [Build from Source](#-build-from-source). Add the QCOM PPA described below for build dependencies. The Lyrical instructions use only `ppa:ubuntu-qcom-iot/qcom-ppa`; the QIRP PPA does not currently provide a Resolute release index.
 
-> Note: The GPU hardware acceleration is not support on Ubuntu Desktop<br>
-
-Add Qualcomm IOT PPA for Ubuntu:
-
-```bash
-sudo add-apt-repository ppa:ubuntu-qcom-iot/qcom-ppa
-sudo add-apt-repository ppa:ubuntu-qcom-iot/qirp
-sudo apt update
-```
-
-Install Debian package:
-
-```bash
-sudo apt install ros-jazzy-qrb-ros-nn-inference
-```
+For Jazzy installation and existing examples, use the [Jazzy README](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/blob/jazzy/README.md) and matching `jazzy` branches of the inference and interface repositories.
 
 ## 🚀 Usage
 
-1. install the qrb_ros_nn_inference by steps above.
+Lyrical on-device execution is pending the QNN readiness blocker above. Once the target environment is ready, validate a compatible model through `model_path` and `backend_option`, publish input on `qrb_inference_input_tensor`, and verify the output on `qrb_inference_output_tensor`. Record the target, QNN version, model, commands, and results in issue #103.
+
+<details>
+<summary>Legacy Jazzy example (not yet validated on Lyrical)</summary>
+
+> The inference of TFLite models is not supported on version `1.1.0-jazzy`. Use a model/backend supported by your selected Jazzy release.
+
+1. Install qrb_ros_nn_inference using the [Jazzy installation instructions](https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference/blob/jazzy/README.md).
 
 2. prepare the pre-process node and post-process node for model inference
 
   ```bash
     # qrb_ros_nn_inference/test includes the pre-process node and post-process node
     mkdir -p ~/ros-ws/src && cd ~/ros-ws/src && \
-    git clone https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference
+    git clone --branch jazzy https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference
   ```
 
 3. test qrb_ros_nn_inference with YOLOv8 detection model
@@ -207,30 +209,56 @@ sudo apt install ros-jazzy-qrb-ros-nn-inference
     ```
     You can see the result tensor in `~/ros-ws/src/qrb_ros_nn_inference/test/qrb_ros_post_process/inference_result`
 
+</details>
+
 ---
 
 ## 👨‍💻 Build from Source
 
-Install dependencies:
+These commands target `main` on Ubuntu 26.04 ARM64 with ROS Lyrical already installed.
+
+Install tools and enable the Qualcomm build-dependency source:
 
 ```bash
-sudo apt install -y software-properties-common
-sudo add-apt-repository ppa:ubuntu-qcom-iot/qcom-ppa
-sudo apt update
-sudo apt install -y libtensorflow-lite-c-qcom1 libtensorflow-lite-qcom-dev libqnn-dev libqnn1
+sudo apt-get update
+sudo apt-get install -y git curl software-properties-common python3-colcon-common-extensions python3-rosdep
+sudo add-apt-repository -y ppa:ubuntu-qcom-iot/qcom-ppa
+sudo apt-get update
 ```
 
-Download the source code and build with colcon:
+Check out matching source branches:
 
 ```bash
-source /opt/ros/jazzy/setup.bash && \
-mkdir -p ~/ros-ws/src && \
-cd ~/ros-ws/src && \
-git clone https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference && \
-git clone https://github.com/qualcomm-qrb-ros/qrb_ros_interfaces && \
-cd ~/ros-ws/ && \
+source /opt/ros/lyrical/setup.bash
+mkdir -p ~/ros-ws/src
+cd ~/ros-ws/src
+git clone --branch main https://github.com/qualcomm-qrb-ros/qrb_ros_nn_inference.git
+git clone --branch main https://github.com/qualcomm-qrb-ros/qrb_ros_interfaces.git
+cd ~/ros-ws
+```
+
+Configure rosdep and install dependencies. The Qualcomm mapping selects `libtensorflow-lite-c-qcom2` for Resolute, together with the QNN and development packages. Run `rosdep update` as the same user that builds/packages the workspace, so its cache is available to that user.
+
+```bash
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  sudo rosdep init
+fi
+curl -fsSL https://raw.githubusercontent.com/qualcomm-qrb-ros/qrb_ros_distro/main/qrb-ros-dep/qcom-distribution.yaml -o qcom-distribution.yaml
+printf 'yaml file://%s/qcom-distribution.yaml\n' "$PWD" | sudo tee /etc/ros/rosdep/sources.list.d/30-qcom.list
+rosdep update
+rosdep install -y --rosdistro lyrical --from-paths src --ignore-src
 colcon build --packages-up-to qrb_ros_nn_inference
+source install/setup.bash
 ```
+
+Run the inference packages' metadata regression and lint checks:
+
+```bash
+colcon test --packages-select qrb_inference_manager qrb_ros_nn_inference --return-code-on-test-failure
+colcon test-result --verbose
+```
+
+The example packages under `test/` are excluded from the default build by `COLCON_IGNORE`. Building or testing the core packages does not execute those examples on a device. Target-device inference validation remains tracked in issue #103.
 
 ---
 
