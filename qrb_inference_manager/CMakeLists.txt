@@ -15,8 +15,8 @@ ament_auto_find_build_dependencies()
 # QAIRT packages install QNN headers under include/QNN. Older SDK installs
 # expose the same headers directly under include.
 find_path(QNN_INCLUDE_DIR NAMES QnnInterface.h PATH_SUFFIXES QNN)
-if(NOT QNN_INCLUDE_DIR)
-  message(FATAL_ERROR "QNN headers not found. Install libqnn-dev or set QNN_INCLUDE_DIR.")
+if(NOT QNN_INCLUDE_DIR OR NOT EXISTS "${QNN_INCLUDE_DIR}/QnnInterface.h")
+  message(FATAL_ERROR "QNN headers not found. Install libqnn-dev or set QNN_INCLUDE_DIR to the directory containing QnnInterface.h.")
 endif()
 
 include_directories(

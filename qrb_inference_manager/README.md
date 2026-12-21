@@ -20,6 +20,25 @@ qrb_inference_manager use the feature of C17, please ensure your Cpp environment
 
 > the version of QNN SDK should ideally be greater than or equal to 2.24.1.240626
 
+CMake searches for `QnnInterface.h` in the standard include locations and their
+`QNN` subdirectories, using the toolchain's sysroot settings when cross-compiling.
+For a custom SDK location, pass the directory containing `QnnInterface.h` explicitly:
+
+```bash
+colcon build --packages-up-to qrb_inference_manager \
+  --cmake-args -DQNN_INCLUDE_DIR=/path/to/qairt/include/QNN
+```
+
+For Yocto builds, the recipe can pass the target sysroot directory:
+
+```bitbake
+EXTRA_OECMAKE += "-DQNN_INCLUDE_DIR=${RECIPE_SYSROOT}${includedir}/QNN"
+```
+
+This configures header discovery only; QNN libraries and the other dependencies
+listed below are still required. A missing or invalid header directory causes a
+CMake configuration error.
+
 <details>
 <summary>Install QNN SDK manually</summary>
 
